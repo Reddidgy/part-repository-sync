@@ -1,47 +1,171 @@
-# v2 Architecture (Copy + Watchdog)
+# Part Repository Sync (v2)
 
-This folder contains the v2 implementation for isolated repository synchronization.
+A bidirectional file synchronization tool for keeping a subset of files in sync between a parent and child repository.
 
-## What it does
+## Overview
 
-- Phase 2 (`init`): copies files from the parent repository into the child repository based on an absolute `list.txt`.
-- Phase 3 (`daemon`): runs a bidirectional watchdog daemon that mirrors file changes in both directions.
-- Dynamically tracks newly created files from the child repository in `state.json` and syncs them to parent.
+This tool provides isolated repository synchronization with two phases:
 
-## Safety and behavior
+- **Phase 2 (Initialization)**: Copies files from the parent repository to the child repository based on an absolute path list in `list.txt`.
+- **Phase 3 (Daemon)**: Runs a bidirectional watchdog daemon that mirrors file changes in both directions.
 
-- Uses `pathlib` for all path operations.
-- Ignores `.git` and `.idea` for initialization and active sync.
-- Handles `created`, `modified`, `deleted`, and `moved` events.
-- Includes loop prevention (`RPS_LOOP_SUPPRESS_SECONDS`) and event debouncing (`RPS_DEBOUNCE_SECONDS`).
-- Persists sync metadata to `.rps-v2-state.json` in the child repo by default.
-- Uses real file-copy synchronization only (no hard links / no symbolic links).
+## Key Features
 
-## Install dependency
+- **Async I/O**: Non-blocking file operations using `aiofiles` with configurable concurrency
+- **Atomic Writes**: Uses temp file + replace pattern for safe file updates
+- **Automatic Tracking**: Child-origin files are automatically tracked and synced to parent
+- **Loop Prevention**: Built-in suppression mechanism prevents infinite sync loops
+- **Event Debouncing**: Configurable debounce to handle rapid successive events
+- **Retry Logic**: Automatic retry with exponential backoff for failed operations (up to 6 attempts)
+
+## Architecture
+
+```
+src/v2/
+├── rps_v2.py        # Main entry point, CLI, config loading
+├── sync_engine.py   # Core sync logic with async worker pool
+├── requirements.txt # Python dependencies
+├── .env             # Environment configuration
+└── list.txt         # Absolute paths to sync from parent
+```
+
+## Installation
 
 ```bash
 python3 -m pip install -r src/v2/requirements.txt
 ```
 
-## Configure environment
+Dependencies:
+- `watchdog` - File system event monitoring
+- `aiofiles>=23.0.0` - Async file I/O
 
-1. Create `src/v2/.env`.
-2. Set real absolute paths for `RPS_PARENT_REPO`, `RPS_CHILD_REPO`, and `RPS_LIST_FILE`.
-3. Keep `src/v2/.env` in the same directory as `rps_v2.py`.
+## Configuration
 
-## Run
+Create `src/v2/.env` with the following variables:
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `RPS_PARENT_REPO` | Yes | - | Absolute path to parent repository |
+| `RPS_CHILD_REPO` | Yes | - | Absolute path to child repository |
+| `RPS_LIST_FILE` | Yes | - | Absolute path to the list file |
+| `RPS_STATE_FILE` | No | `<child_repo>/.rps-v2-state.json` | Path to state file |
+| `RPS_DEBOUNCE_SECONDS` | No | `0.00` | Debounce interval for duplicate events |
+| `RPS_LOOP_SUPPRESS_SECONDS` | No | `0.20` | Suppression window to prevent sync loops |
+| `RPS_LOG_LEVEL` | No | `INFO` | Logging level (DEBUG, INFO, WARNING, ERROR) |
+| `RPS_MAX_CONCURRENT_OPS` | No | `16` | Max concurrent I/O operations |
+
+### Example `.env`
+
+```
+RPS_PARENT_REPO=/path/to/parent/repo
+RPS_CHILD_REPO=/path/to/child/repo
+RPS_LIST_FILE=/path/to/list.txt
+RPS_DEBOUNCE_SECONDS=0.05
+RPS_LOOP_SUPPRESS_SECONDS=0.25
+RPS_LOG_LEVEL=INFO
+RPS_MAX_CONCURRENT_OPS=16
+```
+
+### List File Format
+
+The `list.txt` file contains absolute paths to files in the parent repository (one per line):
+
+```
+/path/to/parent/repo/file1.txt
+/path/to/parent/repo/subdir/file2.txt
+```
+
+- Paths must be absolute
+- Paths must exist and be regular files
+- Paths must be within the parent repository
+- Lines starting with `#` are ignored
+- Empty lines are ignored
+
+## Usage
 
 ```bash
 cd src/v2
 python3 rps_v2.py
 ```
 
-Execution flow:
-- Validates required variables from `src/v2/.env`.
-- Runs Phase 2 initialization once.
-- If initialization succeeds, automatically starts the Phase 3 daemon.
+The tool will:
+1. Load configuration from `.env`
+2. Run Phase 2 initialization (copy files from parent to child)
+3. Start Phase 3 daemon (bidirectional sync)
 
-Runtime sync rules:
-- `list.txt` is used only during initialization.
-- During daemon runtime, only `state.json` is updated for newly tracked child-origin files.
-- File creation in parent is ignored.
+Press `Ctrl+C` to stop the daemon gracefully.
+
+## Sync Behavior
+
+### Initialization (Phase 2)
+
+- Reads `list.txt` for files to sync
+- Copies each file from parent to child (preserving directory structure)
+- Creates the state file (`.rps-v2-state.json`) with tracked files
+- Skips ignored paths (`.git`, `.idea`)
+
+### Daemon Runtime (Phase 3)
+
+| Event | Source | Action |
+|-------|--------|--------|
+| File created | Child | Auto-track and sync to parent |
+| File created | Parent | **Ignored** |
+| File modified | Parent/Child | Sync to counterpart |
+| File deleted | Parent/Child | Delete counterpart, untrack |
+| File moved | Parent/Child | Delete source, copy to destination |
+
+### Ignored Paths
+
+The following are always ignored:
+- `.git/` directory
+- `.idea/` directory
+- `.rps-tmp` temporary files (created during atomic writes)
+- `.rps-v2-state.json` state file
+
+## State File
+
+The state file (`.rps-v2-state.json`) tracks:
+- Parent and child repository paths
+- List file path
+- All tracked relative paths (from `list.txt` + child-origin files)
+
+Example:
+```json
+{
+  "parent_repo": "/path/to/parent",
+  "child_repo": "/path/to/child",
+  "list_file": "/path/to/list.txt",
+  "tracked_relpaths": [
+    "file1.txt",
+    "subdir/file2.txt",
+    "child-created-file.txt"
+  ]
+}
+```
+
+## Safety Features
+
+- **Path-level locking**: Prevents concurrent operations on the same file
+- **Atomic writes**: Temp file + atomic replace prevents corruption
+- **fsync**: Parent directory synced after file operations for durability
+- **Retry with backoff**: Failed operations retry with exponential delay
+- **Graceful shutdown**: Proper cleanup on Ctrl+C
+
+## Development
+
+### Running Tests
+
+```bash
+python3 -m pytest tests/
+```
+
+### Debug Mode
+
+Set `RPS_LOG_LEVEL=DEBUG` for verbose output:
+```
+RPS_LOG_LEVEL=DEBUG python3 rps_v2.py
+```
+
+## License
+
+MIT
