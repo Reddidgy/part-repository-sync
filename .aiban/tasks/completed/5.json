@@ -1,0 +1,12 @@
+{
+  "id": 5,
+  "priority": "medium",
+  "status": "completed",
+  "title": "[RPS-5] State.json fix",
+  "why_we_need_this": "When user deleting file from CHILD_REPO we must delete it from state.json",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "updated_at": "2026-02-27T20:44:02.561Z"
+}

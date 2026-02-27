@@ -1,0 +1,18 @@
+{
+  "id": 3,
+  "priority": "medium",
+  "status": "completed",
+  "title": "[RPS-3] Implement Python Watchdog Daemon for Bidirectional Repository Synchronization",
+  "why_we_need_this": "We need to build a robust system to bidirectionally synchronize specific files between a PARENT and CHILD repository. The previous implementation relied on hard links, which created friction with standard repository and branch operations. This new iteration will utilize a custom Python daemon leveraging the watchdog library to monitor and sync files seamlessly across different operating systems (macOS and Windows).\n\nThe system operates in three distinct phases. Phase 1 handles gathering a primary list of files from the PARENT repository into a list.txt file using absolute paths. Phase 2 initializes the CHILD repository by physically copying the exact file structure defined in list.txt. Phase 3 runs an ongoing observer daemon that listens for filesystem events (modifications, creations, and deletions) in both repositories, instantly replicating changes to the counterpart.\n\nThe solution must dynamically adapt to new files being added to the synchronization scope from the CHILD repository, track branches correctly, and explicitly bypass IDE and Git metadata directories to prevent polluting the synchronization streams.  \n\nAll solution must be placed to : src/v2",
+  "acceptance_criteria": "- Happy Path: The system successfully performs the initial one-way copy based on the source list and subsequently synchronizes all bidirectional file modifications, creations, and deletions in real-time.\n- Alternative Path: The system seamlessly integrates newly created files originating from the child repository into the synchronization scope, updating the tracking list and mirroring them back to the parent repository.\n- Error State: The system gracefully intercepts and logs runtime errors, such as a missing configuration list, file locking issues, or path access denials, without triggering a hard application crash.\n- The daemon correctly operates across different operating systems, handling macOS and Windows path separator differences seamlessly.\n- The system completely ignores system and IDE-specific metadata directories, specifically bypassing .git and .idea folders during both initialization and active monitoring.\n- The synchronization logic accurately accommodates branch switching, ensuring that file transitions resulting from git checkout operations are handled without causing destructive overrides.",
+  "important_constraints": "- Must be developed in Python and utilize the watchdog library for monitoring filesystem events.\n- Must strictly use the pathlib module to guarantee robust cross-platform path resolution.\n- Must exclude .git and .idea folders from all operations.\n- Must implement defensive logic (e.g., event debouncing or lock files) to prevent infinite synchronization loops or race conditions during bidirectional updates.",
+  "labels": [
+    "backend",
+    "feature",
+    "python",
+    "sync",
+    "cross-platform"
+  ],
+  "blocked_reason": "",
+  "updated_at": "2026-02-27T20:28:50.708Z"
+}

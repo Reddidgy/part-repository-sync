@@ -1,0 +1,16 @@
+{
+  "id": 4,
+  "priority": "high",
+  "status": "completed",
+  "title": "[RPS-4] Resolve blocking I/O to enable real-time daemon synchronization",
+  "why_we_need_this": "The core value proposition of the `repo-part-syncer` is instant, reliable data replication. Currently, the daemon fails to flush its operation queue or complete file I/O while actively running, only executing pending synchronizations during its shutdown sequence. This fundamentally breaks the user expectation of a continuous, real-time background service.\n\nBy fixing this, we restore the expected automated workflow, eliminating the need for manual daemon restarts. This requires investigating the event loop design, file buffer flushing mechanisms, and OS-level file watcher integrations (likely within `rps_v2.py` and `sync_engine.py`) to ensure changes are processed the moment the file system event is fired, rather than being trapped in a blocked thread or un-flushed buffer.",
+  "acceptance_criteria": "- The system immediately synchronizes file creations, modifications, and deletions to the target directory while the daemon is actively running.\n- The daemon propagates changes in near real-time (within 1 second of the OS event) without requiring a process termination or restart.\n- The system successfully handles rapid successive file changes (burst events) without deadlocking, losing state, or dropping events.\n- Alternative Path: If a file is temporarily locked by the OS or another process, the system queues the sync event and retries gracefully without blocking subsequent independent events.\n- Error State: If the daemon encounters an unrecoverable sync error (e.g., target disk full, permission denied), it logs the error clearly and continues monitoring other valid paths, rather than silently hanging.",
+  "important_constraints": "- Must investigate and resolve potential event-loop blocking or missing I/O flush operations in `src/v2/rps_v2.py` and `src/v2/sync_engine.py`.\n- The solution must rely on efficient OS-level file system events rather than aggressive, high-CPU manual polling.\n- Must ensure cross-platform compatibility for file flushing behavior (Windows, macOS, Linux).\n- Any state tracking changes must remain compatible with the existing `src/v2/state.json` schema.",
+  "labels": [
+    "backend",
+    "bug",
+    "core-engine"
+  ],
+  "blocked_reason": "",
+  "updated_at": "2026-02-27T20:39:32.081Z"
+}

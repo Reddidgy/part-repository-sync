@@ -1,3 +1,5 @@
 /.idea/
+.aiban/config/
+project-context/config/files_tree.md
 **/__pycache__/
 /src/v2/state.json

@@ -1,0 +1,12 @@
+{
+  "id": 6,
+  "priority": "medium",
+  "status": "completed",
+  "title": "[RPS-6] Directories fix",
+  "why_we_need_this": "When user deleting directory in CHILD_REPO - we must delete it in PARENT_REPO as well",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "updated_at": "2026-02-27T20:46:23.124Z"
+}
