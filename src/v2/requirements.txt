@@ -1,0 +1,2 @@
+watchdog
+aiofiles>=23.0.0

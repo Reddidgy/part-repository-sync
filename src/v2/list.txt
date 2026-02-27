@@ -1,0 +1,5 @@
+/Users/oor8ieu/git/repo-part-syncer/playground/PARENT_REPO/file1
+/Users/oor8ieu/git/repo-part-syncer/playground/PARENT_REPO/dir1/file2
+/Users/oor8ieu/git/repo-part-syncer/playground/PARENT_REPO/dir1/file3
+/Users/oor8ieu/git/repo-part-syncer/playground/PARENT_REPO/dir2/dir3/file4
+/Users/oor8ieu/git/repo-part-syncer/playground/PARENT_REPO/dir2/file5
