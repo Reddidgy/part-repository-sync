@@ -20,8 +20,8 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler, FileSystemM
 
 
 LOG = logging.getLogger("rps.v2")
-IGNORED_DIRS = {".git", ".idea"}
-IGNORED_PATTERNS = {".rps-tmp"}  # Temp files created during atomic writes
+IGNORED_DIRS = {".git", ".idea", ".aiban", ".agents", "project-context", ".playground"}
+IGNORED_PATTERNS = {".rps-tmp", ".gitignore", "context-router.md", "PRD.md"}  # Temp files created during atomic writes
 STATE_FILENAME = ".rps-v2-state.json"
 
 # Default chunk size for async file copy (64KB)
