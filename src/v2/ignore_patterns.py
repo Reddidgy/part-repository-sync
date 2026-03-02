@@ -243,11 +243,11 @@ class RpsIgnoreMatcher:
     def should_ignore(self, relpath: Path, is_directory: bool = False) -> Tuple[bool, Optional[str]]:
         """
         Check if a relative path should be ignored.
-        
+
         Args:
             relpath: Relative path from the child repository root
             is_directory: Whether the path is a directory
-            
+
         Returns:
             Tuple of (should_ignore, matched_pattern_raw)
             - should_ignore: True if the path should be excluded
@@ -255,35 +255,45 @@ class RpsIgnoreMatcher:
         """
         if not self.patterns:
             return False, None
-        
+
         # Normalize the path to use forward slashes for matching
         path_str = str(relpath.as_posix())
-        
-        # Also try with trailing slash for directories
-        paths_to_check = [path_str]
-        if is_directory:
-            paths_to_check.append(path_str + '/')
-        
+
         # Track the last matched pattern (for negation support)
         ignored = False
         matched_pattern = None
-        
+
         for pattern in self.patterns:
-            # Skip directory-only patterns for files
-            if pattern.is_dir_only and not is_directory:
-                continue
-            
-            for check_path in paths_to_check:
-                if pattern.pattern.search(check_path):
-                    if pattern.is_negation:
-                        # Negation pattern un-ignores the path
-                        ignored = False
-                        matched_pattern = None
-                    else:
-                        ignored = True
-                        matched_pattern = pattern.raw
-                    break  # Found a match for this pattern
-        
+            matched = False
+
+            if pattern.is_dir_only:
+                if is_directory:
+                    # Match the directory itself (append trailing slash for dir-only patterns)
+                    matched = bool(pattern.pattern.search(path_str + '/'))
+                else:
+                    # For files: check if any ancestor directory matches the pattern.
+                    # e.g. pattern "build/" must exclude files like "build/output.js".
+                    parts = relpath.parts
+                    for depth in range(1, len(parts)):
+                        ancestor = '/'.join(parts[:depth]) + '/'
+                        if pattern.pattern.search(ancestor):
+                            matched = True
+                            break
+            else:
+                # Non-dir-only patterns match both files and directories
+                candidates = [path_str]
+                if is_directory:
+                    candidates.append(path_str + '/')
+                matched = any(bool(pattern.pattern.search(c)) for c in candidates)
+
+            if matched:
+                if pattern.is_negation:
+                    ignored = False
+                    matched_pattern = None
+                else:
+                    ignored = True
+                    matched_pattern = pattern.raw
+
         return ignored, matched_pattern
     
     def should_ignore_file(self, relpath: Path) -> Tuple[bool, Optional[str]]:

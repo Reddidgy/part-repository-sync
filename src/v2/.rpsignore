@@ -1,0 +1,9 @@
+# === RPS Default Exclusions ===
+# These entries are required and must not be removed.
+
+# Version control
+.git/
+.idea/
+
+# RPS internal state - must never sync to parent
+.rps-v2-state.json
