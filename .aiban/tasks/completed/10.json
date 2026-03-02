@@ -1,0 +1,13 @@
+{
+  "id": 10,
+  "assignee": "jarvis.json",
+  "priority": "medium",
+  "status": "new",
+  "title": "[RPS-10] Test",
+  "why_we_need_this": "",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "updated_at": "2026-03-02T13:20:24.529Z"
+}

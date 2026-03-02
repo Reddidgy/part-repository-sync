@@ -1,0 +1,18 @@
+{
+  "id": 8,
+  "assignee": "jarvis.json",
+  "priority": "medium",
+  "status": "in_progress",
+  "title": "[RPS-8] Implement Exclusion Patterns via .rpsignore for Child-to-Parent Sync",
+  "why_we_need_this": "The current synchronization logic between child and parent repositories lack a selective exclusion mechanism, leading to the transfer of unnecessary or sensitive data. Without the ability to define ignore patterns, build artifacts, local environment configurations, and temporary system files are synced to the parent, cluttering the version history and potentially exposing credentials.\n\nIntroducing a `.rpsignore` file allows users to define a clear boundary for what constitutes project source code versus local noise. This ensures the parent repository remains clean and synchronized only with relevant assets, while also optimizing synchronization speed by skipping non-essential directory traversal.",
+  "acceptance_criteria": "\n- The synchronization engine automatically detects the presence of a `.rpsignore` file located in the root directory of the child repository\n- Any file or folder matching a pattern defined in `.rpsignore` is strictly excluded from the CHILD to PARENT synchronization flow\n- The pattern matching supports standard globbing syntax, including wildcards and directory-specific exclusions\n- The synchronization process completes successfully without errors if the `.rpsignore` file is missing or contains no patterns\n- Users can include comments starting with # and empty lines in the `.rpsignore` file without breaking the parsing logic\n- Exclusions are applied recursively, ensuring that any file within an ignored directory is also skipped\n- The system provides feedback or logs indicating that specific paths are being skipped based on the ignore configuration",
+  "important_constraints": "\n- Pattern matching behavior must align with standard `.gitignore` conventions to ensure a familiar user experience\n- The implementation must not significantly degrade the performance of the initial file scanning phase\n- The logic must be integrated directly into the existing sync orchestration found in `sync_engine.py` and `rps_v2.py`\n- Exclusions must only apply to the CHILD to PARENT direction unless otherwise specified in project-wide sync rules",
+  "labels": [
+    "backend",
+    "feature",
+    "synchronization",
+    "sync-engine"
+  ],
+  "blocked_reason": "",
+  "updated_at": "2026-03-02T13:01:26.106Z"
+}
