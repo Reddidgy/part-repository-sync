@@ -43,6 +43,13 @@ Rules for initial workspace setup and daemon startup.
 - Phase 3: If init succeeds, daemon starts automatically in the same run.
 Directory Path: project-context/domains/initialization/
 
+## Configuration Domain
+Rules for environment-based application configuration.
+- Configuration loaded from .env file alongside rps_v2.py.
+- Required: RPS_PARENT_REPO, RPS_CHILD_REPO, RPS_LIST_FILE.
+- Optional: RPS_STATE_FILE, RPS_DEBOUNCE_SECONDS, RPS_LOOP_SUPPRESS_SECONDS, RPS_LOG_LEVEL, RPS_MAX_CONCURRENT_OPS.
+Directory Path: project-context/domains/configuration/
+
 ## AI Skills and Agents
 Available tools and automated skills for the AI agent (e.g., setup scripts, actualizers).
 Directory Path: .agents/skills/

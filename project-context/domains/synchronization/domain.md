@@ -1,0 +1,56 @@
+# Synchronization Domain
+
+Core responsibility: Bidirectional file synchronization between PARENT_REPO and CHILD_REPO with state tracking and loop prevention.
+
+## Behavioral Rules
+
+### Child-to-Parent Sync
+- File creations in CHILD_REPO are immediately synced to PARENT_REPO
+- File modifications in CHILD_REPO are immediately synced to PARENT_REPO
+- The relative path is added to state tracking (tracked_relpaths) when a new file is created in child
+- Moved files in child trigger: delete at source location, copy to destination location
+
+### Parent-to-Child Sync
+- Modifications in PARENT_REPO only sync to CHILD_REPO if the path exists in tracked_relpaths
+- New files created in PARENT_REPO are NOT automatically synced to CHILD_REPO (intentional behavior)
+- Deleted files in parent trigger deletion in child AND removal from tracked_relpaths
+- This asymmetric behavior ensures child workspace remains focused on selected files
+
+### State Tracking
+- State is persisted in `.rps-v2-state.json` file
+- State contains: parent_repo, child_repo, list_file, tracked_relpaths (set of relative paths)
+- State file is updated whenever tracked_relpaths changes (new file from child, deletion)
+
+### Loop Suppression and Debouncing
+- Debounce: Prevents rapid duplicate events for the same path/operation (configurable via RPS_DEBOUNCE_SECONDS)
+- Loop suppression: Prevents sync feedback loops when a sync operation triggers filesystem events (configurable via RPS_LOOP_SUPPRESS_SECONDS)
+- Both mechanisms use monotonic time for reliable timing
+
+### Async I/O Architecture
+- Uses AsyncWorkerPool for non-blocking file operations
+- Configurable concurrency limit (RPS_MAX_CONCURRENT_OPS, default: 16)
+- Path-level locking prevents concurrent operations on the same file
+- Atomic write pattern: write to temp file (.rps-tmp), then replace
+
+## Ignored Paths
+
+### Directories (always excluded)
+- `.git`
+- `.idea`
+- `.aiban`
+- `.agents`
+- `project-context`
+- `.playground`
+
+### File Patterns (always excluded)
+- `.rps-tmp` (temp files from atomic writes)
+- `.gitignore`
+- `context-router.md`
+- `PRD.md`
+
+## Required Elements
+
+- SyncState: Data class holding parent_repo, child_repo, list_file, state_file, tracked_relpaths
+- SyncManager: Coordinates sync operations, debouncing, suppression, and async worker pool
+- RepositoryEventHandler: Watchdog event handler that routes filesystem events to SyncManager
+- AsyncWorkerPool: Manages async file I/O with semaphore-based concurrency control

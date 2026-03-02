@@ -1,0 +1,13 @@
+{
+  "id": 7,
+  "assignee": "jarvis.json",
+  "priority": "medium",
+  "status": "in_progress",
+  "title": "[RPS-7] Actualize docs in project-context",
+  "why_we_need_this": "Use skill .agents/skills/context-router-actualizer/SKILL.md",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "updated_at": "2026-03-02T12:33:38.622Z"
+}
