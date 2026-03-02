@@ -8,30 +8,40 @@
 
 # Mandatory Execution Rules
 
-- [PROJECT SPECIFIC RULE]: Add your absolute, non-negotiable project constraints here (e.g., "Always use UTC for dates", "Never mutate global state directly", "Data must be stored locally").
+- Synchronization uses real file copying only (no hard links, no symlinks).
+- v1 hardlink approach is deprecated; v2 in `src/v2` is the current implementation.
+- `.git` and `.idea` directories are excluded from synchronization.
+- Defensive loop suppression and debouncing must be applied in sync operations.
 - Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
-- UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain (e.g., adding a new mandatory field to a core entity), you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
+- UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain, you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
 
 # Project context map (Routes)
 
 ## Product Requirements Document (PRD) & Vision
-The absolute source of truth for the product vision. It explains WHAT we are building, WHO we are working for, and the core problems we solve .
+The absolute source of truth for the product vision. It explains WHAT we are building, WHO we are working for, and the core problems we solve.
 ALWAYS read this if your task involves planning new features, writing documentation, or understanding the product's core value proposition.
 File Path: PRD.md
 
 ## Project description
-[Insert brief description of the project, target audience, core tech stack, and main value proposition here].
+Part Repository Sync creates a synchronized, isolated CHILD_REPO for selected files from a PARENT_REPO. This keeps a focused workspace while preserving near-real-time synchronization across macOS and Windows. Built with Python + watchdog for file system monitoring.
 
 # Core Business Domains (Behavioral Rules)
 ALWAYS read the corresponding domain directory before proceeding with the task related to it. Use these to understand the required elements and business logic.
 
-## [Domain 1 Name] Domain
-[Description of the domain: e.g., Rules for user authentication, session management, and role-based access].
-Directory Path: project-context/domains/[domain-1-name]/
+## Synchronization Domain
+Rules for bidirectional file synchronization between PARENT_REPO and CHILD_REPO.
+- Child-to-Parent: Creates and modifications in CHILD_REPO immediately sync to PARENT_REPO and add paths to state tracking.
+- Parent-to-Child: Modifications in PARENT_REPO only sync to CHILD_REPO if the path is tracked in state.json.
+- New files in PARENT_REPO are NOT automatically synced to CHILD_REPO.
+- list.txt is init-only and is not modified during daemon runtime.
+Directory Path: project-context/domains/synchronization/
 
-## [Domain 2 Name] Domain
-[Description of the domain: e.g., Rules for core entity structures, states, and validation logic].
-Directory Path: project-context/domains/[domain-2-name]/
+## Initialization Domain
+Rules for initial workspace setup and daemon startup.
+- Phase 1: list.txt contains absolute file paths from PARENT_REPO.
+- Phase 2: Files from list.txt are physically copied from parent to child; initial tracked relative paths are written to state file.
+- Phase 3: If init succeeds, daemon starts automatically in the same run.
+Directory Path: project-context/domains/initialization/
 
 ## AI Skills and Agents
 Available tools and automated skills for the AI agent (e.g., setup scripts, actualizers).
