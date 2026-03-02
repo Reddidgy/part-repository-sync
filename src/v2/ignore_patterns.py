@@ -138,32 +138,35 @@ def parse_ignore_pattern(line: str) -> Optional[IgnorePattern]:
     if is_dir_only:
         raw = raw[:-1]
     
-    # Check for anchored pattern (leading /)
-    is_anchored = raw.startswith('/')
-    if is_anchored:
+    # Determine anchoring using gitignore rules:
+    #   - Explicit leading /      → anchored to root; strip the /
+    #   - / present in the middle → implicitly anchored to root
+    #   - Pattern starts with **  → NOT anchored (explicit "any depth" wildcard)
+    #   - No / at all             → not anchored; matches anywhere in the tree
+    is_anchored = False
+    if raw.startswith('/'):
+        is_anchored = True
         raw = raw[1:]
-    
+    elif '/' in raw and not raw.startswith('**'):
+        # e.g. "scripts/rps/" has / in the middle → root-anchored
+        is_anchored = True
+
     if not raw:
         return None
-    
+
     # Convert glob to regex
     regex_str = _compile_glob_to_regex(raw)
-    
+
     # Build the full regex pattern
     if is_anchored:
-        # Anchored patterns match from the root
+        # Must match from the repository root
         pattern_str = '^' + regex_str
     else:
-        # Non-anchored patterns can match anywhere
-        # They match both at root and in subdirectories
+        # Can match at any depth (filename-only or **/ patterns)
         pattern_str = '(?:^|.*/)' + regex_str
-    
-    # Add trailing pattern for directory-only matches
-    if is_dir_only:
-        pattern_str += '(?:/|$)'
-    else:
-        # For file patterns, ensure we match the full path component
-        pattern_str += '(?:/|$)'
+
+    # Require a path-component boundary after the match (/ or end-of-string)
+    pattern_str += '(?:/|$)'
     
     try:
         compiled = re.compile(pattern_str)
