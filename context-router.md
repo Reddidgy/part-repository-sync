@@ -1,52 +1,45 @@
-# ISOLATED WORKSPACE SYSTEM (v2 Architecture - Implemented)
+# context-router.md Purpose
 
-## PURPOSE
-Creates a synchronized, isolated CHILD_REPO for selected files from a PARENT_REPO. This keeps a focused workspace while preserving near-real-time synchronization across macOS and Windows.
+- context-router.md is the Behavioral Rulebook and Architectural Compass for all AI agents (Developers, PMs, QA, Designers) working on this project.
+- IMPLEMENTATION IS THE MAP, ROUTER IS THE COMPASS: Use the files_tree.md to find WHERE files are. Use this context-router exclusively to understand WHY the architecture exists, HOW logical domains interact, and the strict rules you must follow.
+- TRIGGER RULE: Whenever you work on a specific feature or entity, you MUST consult its corresponding domain directory in this router to understand its business logic and constraints BEFORE making decisions, and completing the task.
+- We don't need any other context, history, memory. We're starting from scratch!
+- DO NOT add routes for individual UI components or minor workflows. ONLY add new routes when introducing a distinct new Business Entity or Domain.
 
-## CURRENT STATUS
-- v1 hardlink approach is deprecated.
-- v2 is implemented in `src/v2` using Python + watchdog.
-- Synchronization uses real file copying only (no hard links, no symlinks).
+# Mandatory Execution Rules
 
-## IMPLEMENTATION LOCATION
-- Entrypoint: `src/v2/rps_v2.py`
-- Sync engine: `src/v2/sync_engine.py`
-- Runtime config: `src/v2/.env`
-- Runtime tracking: `src/v2/state.json` (or configured `RPS_STATE_FILE`)
-- Init input: `src/v2/list.txt`
+- [PROJECT SPECIFIC RULE]: Add your absolute, non-negotiable project constraints here (e.g., "Always use UTC for dates", "Never mutate global state directly", "Data must be stored locally").
+- Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
+- UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain (e.g., adding a new mandatory field to a core entity), you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
 
-## PHASES
-### Phase 1: Target List
-- `list.txt` contains absolute file paths from PARENT_REPO.
+# Project context map (Routes)
 
-### Phase 2: Initialization
-- `python3 rps_v2.py` starts by running init.
-- Files from `list.txt` are physically copied from parent to child.
-- Initial tracked relative paths are written to state file.
+## Product Requirements Document (PRD) & Vision
+The absolute source of truth for the product vision. It explains WHAT we are building, WHO we are working for, and the core problems we solve .
+ALWAYS read this if your task involves planning new features, writing documentation, or understanding the product's core value proposition.
+File Path: PRD.md
 
-### Phase 3: Continuous Sync (Daemon)
-- If init succeeds, daemon starts automatically in the same run.
-- Watchdog monitors both repositories.
-- `.git` and `.idea` are excluded.
-- Defensive loop suppression and debouncing are applied.
+## Project description
+[Insert brief description of the project, target audience, core tech stack, and main value proposition here].
 
-## RUNTIME SYNC RULES
-- If a user creates a file in CHILD_REPO:
-  - create same file in PARENT_REPO immediately
-  - add the path to `state.json` immediately
-- If a user creates a file in PARENT_REPO:
-  - do nothing
-- If a user modifies a file in CHILD_REPO:
-  - update same file in PARENT_REPO immediately
-- If a user modifies a file in PARENT_REPO and path is tracked in `state.json`:
-  - update same file in CHILD_REPO immediately
-- `list.txt` is init-only and is not modified during daemon runtime.
+# Core Business Domains (Behavioral Rules)
+ALWAYS read the corresponding domain directory before proceeding with the task related to it. Use these to understand the required elements and business logic.
 
-## RUN
-- `cd src/v2`
-- `python3 rps_v2.py`
+## [Domain 1 Name] Domain
+[Description of the domain: e.g., Rules for user authentication, session management, and role-based access].
+Directory Path: project-context/domains/[domain-1-name]/
 
-## RULES FOR THIS FILE
+## [Domain 2 Name] Domain
+[Description of the domain: e.g., Rules for core entity structures, states, and validation logic].
+Directory Path: project-context/domains/[domain-2-name]/
+
+## AI Skills and Agents
+Available tools and automated skills for the AI agent (e.g., setup scripts, actualizers).
+Directory Path: .agents/skills/
+
+# Rules for this file (context-router.md)
+
 - Never use bold formatting in this file.
 - Keep this file clear and concise.
-- Never add granular feature-level routes to this file. Rely on `files_tree.md` for detailed routing.
+- Never add granular feature-level routes to this file. Rely on files_tree.md for detailed routing.
+- For proper update of this file you MUST ALWAYS use .agents/skills/context-router-actualizer/SKILL.md

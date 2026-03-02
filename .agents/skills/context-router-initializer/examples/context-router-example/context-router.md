@@ -1,50 +1,41 @@
 # context-router.md Purpose
 
-- context-router.md is the top-level index for project documentation(project-context/).
-- CODE IS THE SOURCE OF TRUTH. Do not rely on documentation for component logic, function signatures, or line-by-line implementations. Always read the code in codebase to understand how things work.
-- Documentation exists solely to answer "Where is it?" and "Why was this architecture chosen?".
-- You MUST use project-context/config/files_tree.md as your primary map to find specific features, components, or any other files
+- context-router.md is the Behavioral Rulebook and Architectural Compass for all AI agents (Developers, PMs, QA, Designers) working on this project.
+- IMPLEMENTATION IS THE MAP, ROUTER IS THE COMPASS: Use the files_tree.md to find WHERE files are. Use this context-router exclusively to understand WHY the architecture exists, HOW logical domains interact, and the strict rules you must follow.
+- TRIGGER RULE: Whenever you work on a specific feature or entity, you MUST consult its corresponding domain directory in this router to understand its business logic and constraints BEFORE making decisions, and completing the task.
 - We don't need any other context, history, memory. We're starting from scratch!
-- DO NOT add new routes to this file for individual features, UI components, or minor workflows. Only update this file if a massive, top-level architectural domain changes.
+- DO NOT add routes for individual UI components or minor workflows. ONLY add new routes when introducing a distinct new Business Entity or Domain.
 
-# Mandatory constraints
-- You must remember that userdirectory is the directory using by user via File System Access API. App directory is AIBAN root directory of the application
+# Mandatory Execution Rules
 
-# Assignee role
+- [PROJECT SPECIFIC RULE]: Add your absolute, non-negotiable project constraints here (e.g., "Always use UTC for dates", "Never mutate global state directly", "Data must be stored locally").
+- Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
+- UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain (e.g., adding a new mandatory field to a core entity), you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
 
-{{the_most_relevant_role_for_current_task}}
+# Project context map (Routes)
 
-# How to use this router
-
-1. name means a file or directory path relative to the project root.
-2. Open only the document(s) needed for the task to conserve context window tokens.
-3. Always check actual source code first. Use docs only for high-level context.
-
-# Project context map (routes)
+## Product Requirements Document (PRD) & Vision
+The absolute source of truth for the product vision. It explains WHAT we are building, WHO we are working for, and the core problems we solve .
+ALWAYS read this if your task involves planning new features, writing documentation, or understanding the product's core value proposition.
+File Path: PRD.md
 
 ## Project description
-{{YOUR PROJECT DESCRIPTION}}
+[Insert brief description of the project, target audience, core tech stack, and main value proposition here].
 
-## Dynamic File Tree (Primary Navigation)
-Always actualized list of all repository files. Use this FIRST to find specific features, components, or UI objects instead of looking for explicit routes. You never don't need to update this file manually it's updating automatically!
-Path: project-context/config/files_tree.md
+# Core Business Domains (Behavioral Rules)
+ALWAYS read the corresponding domain directory before proceeding with the task related to it. Use these to understand the required elements and business logic.
 
-## Product Vision and Scope
-Core product mission, target users, value proposition, competitive advantages, and overall feature status. Look in the product folder for specific business rules.
-Directory Path: project-context/product/
-Core File: project-context/product/application-overview.md
+## [Domain 1 Name] Domain
+[Description of the domain: e.g., Rules for user authentication, session management, and role-based access].
+Directory Path: project-context/domains/[domain-1-name]/
 
-## Core Architecture and Guidelines
-High-level system design, technology stack, directory structure, data models, and the "why" behind the code. (Note: Detailed implementation lives in the source code).
-Directory Path: project-context/architecture/
+## [Domain 2 Name] Domain
+[Description of the domain: e.g., Rules for core entity structures, states, and validation logic].
+Directory Path: project-context/domains/[domain-2-name]/
 
-## 6. AI Skills and Agents
-Available tools and automated skills for the AI agent (e.g., obfuscation, setup scripts).
+## AI Skills and Agents
+Available tools and automated skills for the AI agent (e.g., setup scripts, actualizers).
 Directory Path: .agents/skills/
-
-# Current goal
-
-Current task: {{ your_current_task_to_ai_agent }}
 
 # Rules for this file (context-router.md)
 
