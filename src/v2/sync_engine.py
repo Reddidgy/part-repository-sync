@@ -12,11 +12,13 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 import aiofiles
 import aiofiles.os
 from watchdog.events import FileSystemEvent, FileSystemEventHandler, FileSystemMovedEvent
+
+from ignore_patterns import RpsIgnoreMatcher
 
 
 LOG = logging.getLogger("rps.v2")
@@ -264,6 +266,7 @@ class SyncManager:
         debounce_seconds: float = 0.0,
         loop_suppress_seconds: float = 0.20,
         max_concurrent_ops: int = DEFAULT_MAX_CONCURRENT_OPS,
+        ignore_matcher: Optional[RpsIgnoreMatcher] = None,
     ) -> None:
         self.state = state
         self.debounce_seconds = debounce_seconds
@@ -271,6 +274,9 @@ class SyncManager:
         self._lock = threading.RLock()
         self._debounce: Dict[str, float] = {}
         self._suppressed_until: Dict[str, float] = {}
+        
+        # .rpsignore matcher for child-to-parent exclusions
+        self._ignore_matcher = ignore_matcher
         
         # Initialize async worker pool
         self._worker_pool = AsyncWorkerPool(max_concurrent_ops=max_concurrent_ops)
@@ -414,6 +420,24 @@ class SyncManager:
             return True
         return relpath in self.state.tracked_relpaths
 
+    def should_ignore_for_child_sync(self, relpath: Path, is_directory: bool = False) -> Tuple[bool, Optional[str]]:
+        """
+        Check if a relative path should be ignored for child-to-parent sync.
+        
+        This method checks the .rpsignore patterns to determine if the path
+        should be excluded from synchronization to the parent repository.
+        
+        Args:
+            relpath: Relative path from the child repository root
+            is_directory: Whether the path is a directory
+            
+        Returns:
+            Tuple of (should_ignore, matched_pattern)
+        """
+        if self._ignore_matcher is None:
+            return False, None
+        return self._ignore_matcher.should_ignore(relpath, is_directory=is_directory)
+
     async def _async_copy_file(
         self, 
         source: Path, 
@@ -542,6 +566,20 @@ class SyncManager:
             return
         if self.should_skip(src_path, op):
             return
+        
+        # Check .rpsignore for child-to-parent sync
+        if side == "child":
+            should_ignore, matched_pattern = self.should_ignore_for_child_sync(relpath)
+            if should_ignore:
+                LOG.info(
+                    "Skipping child-to-parent sync for '%s' (matched .rpsignore pattern: '%s')",
+                    relpath,
+                    matched_pattern,
+                )
+                # Also untrack if it was previously tracked
+                self._untrack_relpath_if_needed(relpath, reason="matched .rpsignore pattern")
+                return
+        
         source = normalize(src_path)
         if source.is_dir():
             return
@@ -623,6 +661,18 @@ class SyncManager:
             )
 
         if dest_rel and self.should_process_for_side(dest_rel, side, "moved_to"):
+            # Check .rpsignore for child-to-parent sync
+            if side == "child":
+                should_ignore, matched_pattern = self.should_ignore_for_child_sync(dest_rel)
+                if should_ignore:
+                    LOG.info(
+                        "Skipping child-to-parent moved_to sync for '%s' (matched .rpsignore pattern: '%s')",
+                        dest_rel,
+                        matched_pattern,
+                    )
+                    self._untrack_relpath_if_needed(dest_rel, reason="matched .rpsignore pattern")
+                    return
+            
             source = normalize(Path(event.dest_path))
             if not source.exists() or source.is_dir():
                 return

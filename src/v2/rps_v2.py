@@ -12,6 +12,7 @@ from typing import Dict, List, Set
 
 from watchdog.observers import Observer
 
+from ignore_patterns import RpsIgnoreMatcher
 from sync_engine import (
     DEFAULT_MAX_CONCURRENT_OPS,
     STATE_FILENAME,
@@ -184,11 +185,19 @@ def phase3_run_daemon(
         LOG.error("Failed to load state from %s: %s", state_file, exc)
         return 1
 
+    # Load .rpsignore from child repository root
+    ignore_matcher = RpsIgnoreMatcher.from_child_repo(state.child_repo)
+    if ignore_matcher.ignore_file_path:
+        LOG.info("Loaded .rpsignore from: %s", ignore_matcher.ignore_file_path)
+    else:
+        LOG.info("No .rpsignore file found, all child files will sync to parent")
+
     manager = SyncManager(
         state=state,
         debounce_seconds=debounce,
         loop_suppress_seconds=suppress,
         max_concurrent_ops=max_concurrent_ops,
+        ignore_matcher=ignore_matcher,
     )
 
     parent_handler = RepositoryEventHandler(manager=manager, side="parent")
