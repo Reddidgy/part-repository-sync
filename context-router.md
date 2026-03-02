@@ -14,6 +14,7 @@
 - Defensive loop suppression and debouncing must be applied in sync operations.
 - Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
 - UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain, you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
+- Avoid files more than 500 strings in size for better performance and reliability.
 
 # Project context map (Routes)
 
