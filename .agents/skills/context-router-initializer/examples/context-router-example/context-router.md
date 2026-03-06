@@ -11,6 +11,7 @@
 - [PROJECT SPECIFIC RULE]: Add your absolute, non-negotiable project constraints here (e.g., "Always use UTC for dates", "Never mutate global state directly", "Data must be stored locally").
 - Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
 - UPDATE TRIGGER (CRITICAL): If your task changes the fundamental business logic, data structure, or rules of a domain (e.g., adding a new mandatory field to a core entity), you MUST update the corresponding domain documentation in project-context/ to reflect this new reality.
+- Avoid files more than 500 strings in size for better performance and reliability.
 
 # Project context map (Routes)
 

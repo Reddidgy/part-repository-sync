@@ -169,8 +169,9 @@ def phase2_initialize(list_file: Path, parent_repo: Path, child_repo: Path, stat
 
 
 def phase3_run_daemon(
-    state_file: Path, 
-    debounce: float, 
+    state_file: Path,
+    rps_dir: Path,
+    debounce: float,
     suppress: float,
     max_concurrent_ops: int = DEFAULT_MAX_CONCURRENT_OPS,
 ) -> int:
@@ -185,8 +186,8 @@ def phase3_run_daemon(
         LOG.error("Failed to load state from %s: %s", state_file, exc)
         return 1
 
-    # Load .rpsignore from child repository root
-    ignore_matcher = RpsIgnoreMatcher.from_child_repo(state.child_repo)
+    # Load .rpsignore from the RPS directory (same dir as rps_v2.py and .env)
+    ignore_matcher = RpsIgnoreMatcher.from_child_repo(rps_dir)
     if ignore_matcher.ignore_file_path:
         LOG.info("Loaded .rpsignore from: %s", ignore_matcher.ignore_file_path)
     else:
@@ -252,8 +253,9 @@ def load_config(env_file: Path) -> AppConfig:
 
 
 def print_usage() -> None:
-    print("Usage: python3 rps_v2.py")
-    print("Configuration is loaded from .env in the same directory as rps_v2.py.")
+    print("Usage: rps")
+    print("Run from the directory that contains your .env configuration file.")
+    print("Configuration is loaded from .env in the current working directory.")
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -291,6 +293,7 @@ def main(argv: List[str] | None = None) -> int:
     LOG.info("Max concurrent I/O operations: %s", config.max_concurrent_ops)
     return phase3_run_daemon(
         state_file=config.state_file,
+        rps_dir=DEFAULT_ENV_FILE.parent,
         debounce=config.debounce_seconds,
         suppress=config.loop_suppress_seconds,
         max_concurrent_ops=config.max_concurrent_ops,
