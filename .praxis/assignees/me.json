@@ -1,0 +1,12 @@
+{
+  "role_and_mission": {
+    "name": "Me",
+    "role": "",
+    "mission": ""
+  },
+  "mandatory_constraints": "",
+  "edge_cases_and_fallbacks": "",
+  "self_validation_rules": "",
+  "workflow_and_response_format": "",
+  "assignee-icon": "lucide:Users"
+}
