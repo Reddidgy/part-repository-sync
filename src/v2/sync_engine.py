@@ -26,6 +26,10 @@ STATE_FILENAME = ".rps-v2-state.json"
 
 # Default max concurrent I/O operations
 DEFAULT_MAX_CONCURRENT_OPS = 16
+# Delay before propagating delete operations (seconds).
+# Gives editors time to complete atomic saves (write-tmp + rename)
+# so we don't delete the counterpart for a transient intermediate state.
+DELETE_PROPAGATION_DELAY = 0.5
 
 
 def is_ignored_path(path: Path) -> bool:
@@ -364,9 +368,22 @@ class SyncManager:
         await self._async_hardlink_file(operation.source, operation.destination, operation.op)
 
     async def _async_execute_delete(self, operation: SyncOperation) -> None:
-        """Execute file/directory delete asynchronously."""
+        """Execute file/directory delete asynchronously.
+
+        Before deleting, checks if the source file was re-created (e.g. by an
+        editor doing atomic save: write-tmp + rename). If the source exists
+        again, the delete was just a transient event and we skip it.
+        """
+        if operation.source is not None and not operation.is_directory:
+            if operation.source.exists():
+                LOG.info(
+                    "Skipping delete of %s — source %s was re-created (atomic save)",
+                    operation.destination,
+                    operation.source,
+                )
+                return
         await self._async_delete_path(
-            operation.destination, 
+            operation.destination,
             is_directory=operation.is_directory
         )
 
@@ -591,14 +608,18 @@ class SyncManager:
         elif side == "parent" and not is_directory:
             self._untrack_relpath_if_needed(relpath, reason="deleted in parent")
         destination = self.to_counterpart(relpath, target_repo)
+        # Store the original source path so we can check if the file was
+        # re-created (editor atomic save) before actually deleting the counterpart.
+        # Delay delete propagation to let atomic saves finish.
         self._enqueue_operation(
             SyncOperation(
                 kind="delete",
-                source=None,
+                source=normalize(src_path),
                 destination=destination,
                 op="deleted",
                 is_directory=is_directory,
-            )
+            ),
+            delay_seconds=DELETE_PROPAGATION_DELAY,
         )
 
     def handle_moved(self, event: FileSystemMovedEvent, side: str, is_directory: bool = False) -> None:
@@ -618,11 +639,12 @@ class SyncManager:
                 self._enqueue_operation(
                     SyncOperation(
                         kind="delete",
-                        source=None,
+                        source=normalize(Path(event.src_path)),
                         destination=src_counterpart,
                         op="deleted",
                         is_directory=True,
-                    )
+                    ),
+                    delay_seconds=DELETE_PROPAGATION_DELAY,
                 )
             return
 
@@ -631,10 +653,11 @@ class SyncManager:
             self._enqueue_operation(
                 SyncOperation(
                     kind="delete",
-                    source=None,
+                    source=normalize(Path(event.src_path)),
                     destination=src_counterpart,
                     op="deleted",
-                )
+                ),
+                delay_seconds=DELETE_PROPAGATION_DELAY,
             )
 
         if dest_rel and self.should_process_for_side(dest_rel, side, "moved_to"):

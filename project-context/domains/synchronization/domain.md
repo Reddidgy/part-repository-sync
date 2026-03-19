@@ -33,6 +33,8 @@ Core responsibility: Bidirectional file synchronization between PARENT_REPO and 
 - Parent and child repos must reside on the same filesystem
 - When a hard link is intact (same inode), modifications are instant on both sides with no sync action needed
 - When an editor breaks a hard link (write-to-temp + rename pattern), the daemon detects the inode mismatch and re-creates the hard link
+- Delete propagation is delayed (DELETE_PROPAGATION_DELAY = 0.5s) to handle editor atomic saves
+- Before executing a delete, the daemon checks if the source file was re-created; if so, the delete is skipped
 - Uses AsyncWorkerPool for non-blocking hard link and delete operations
 - Configurable concurrency limit (RPS_MAX_CONCURRENT_OPS, default: 16)
 - Path-level locking prevents concurrent operations on the same file
