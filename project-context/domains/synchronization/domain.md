@@ -1,6 +1,6 @@
 # Synchronization Domain
 
-Core responsibility: Bidirectional file synchronization between PARENT_REPO and CHILD_REPO with state tracking and loop prevention.
+Core responsibility: Bidirectional file synchronization between PARENT_REPO and CHILD_REPO using hard links, with state tracking and loop prevention.
 
 ## Behavioral Rules
 
@@ -28,11 +28,14 @@ Core responsibility: Bidirectional file synchronization between PARENT_REPO and 
 - Loop suppression: Prevents sync feedback loops when a sync operation triggers filesystem events (configurable via RPS_LOOP_SUPPRESS_SECONDS)
 - Both mechanisms use monotonic time for reliable timing
 
-### Async I/O Architecture
-- Uses AsyncWorkerPool for non-blocking file operations
+### Hard Link Architecture
+- Synchronization uses hard links (os.link) instead of file copying
+- Parent and child repos must reside on the same filesystem
+- When a hard link is intact (same inode), modifications are instant on both sides with no sync action needed
+- When an editor breaks a hard link (write-to-temp + rename pattern), the daemon detects the inode mismatch and re-creates the hard link
+- Uses AsyncWorkerPool for non-blocking hard link and delete operations
 - Configurable concurrency limit (RPS_MAX_CONCURRENT_OPS, default: 16)
 - Path-level locking prevents concurrent operations on the same file
-- Atomic write pattern: write to temp file (.rps-tmp), then replace
 
 ## Ignored Paths
 

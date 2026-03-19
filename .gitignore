@@ -7,3 +7,4 @@ project-context/config/files_tree.md
 .praxis/scripts
 .praxis/prompts
 .praxis/assets
+scripts/enable-hooks.sh

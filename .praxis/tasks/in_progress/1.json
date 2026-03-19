@@ -1,0 +1,16 @@
+{
+  "id": 1,
+  "assignee": "rodion.json",
+  "priority": "medium",
+  "status": "in_progress",
+  "title": "[1] List.txt only for first init, than state.json only",
+  "why_we_need_this": "Currently application is looking for list.txt always but it must look for only on init, than we're only working with state.json\n\nFix it!",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "contextRouterIncluded": true,
+  "PRDIncluded": false,
+  "created_at": 1773072748138,
+  "column_entered_at": 1773072859197
+}

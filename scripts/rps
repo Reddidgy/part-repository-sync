@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# RPS - Part Repository Sync
+#
+# Run this script from the directory that contains your .env file.
+# The .env file in the current working directory is used for configuration.
+#
+# Setup (one-time):
+#   chmod +x /path/to/scripts/rps
+#   ln -s /path/to/scripts/rps /usr/local/bin/rps
+#
+# Usage:
+#   cd /your/project
+#   rps
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+exec python3 "$SCRIPT_DIR/../src/v2/rps_v2.py" "$@"

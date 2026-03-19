@@ -1,0 +1,16 @@
+{
+  "id": 3,
+  "assignee": "rodion.json",
+  "priority": "medium",
+  "status": "in_progress",
+  "title": "[RPS-3] Change logic of app - to hard links",
+  "why_we_need_this": "Currently we're copying files. I want to change it to hard links using `ln` comand from parent to child. If some files created in child repo - we must create hard links back to parent in this case. You must make this improvement and changing logic",
+  "acceptance_criteria": "",
+  "important_constraints": "",
+  "labels": [],
+  "blocked_reason": "",
+  "contextRouterIncluded": true,
+  "PRDIncluded": false,
+  "created_at": 1773929979431,
+  "column_entered_at": 1773930045534
+}

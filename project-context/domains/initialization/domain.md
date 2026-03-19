@@ -17,7 +17,8 @@ Core responsibility: Initial workspace setup from list.txt and daemon startup se
 - Non-file paths (directories) are skipped with warning
 - Paths outside PARENT_REPO are skipped with warning
 - Ignored metadata paths (.git, .idea, etc.) are skipped
-- Valid files are copied from parent to child using real file copying (no hard links, no symlinks)
+- Valid files are hard-linked from parent to child using os.link (same inode, no data duplication)
+- Parent and child repos must be on the same filesystem (validated at startup)
 - Directory structure is created in child as needed
 - Initial tracked relative paths are written to state file
 - If no valid files found, initialization completes with warning but daemon still starts

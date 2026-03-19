@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-import shutil
+import os
 import sys
 import time
 from dataclasses import dataclass
@@ -123,6 +123,18 @@ def phase2_initialize(list_file: Path, parent_repo: Path, child_repo: Path, stat
 
     child_repo.mkdir(parents=True, exist_ok=True)
 
+    # Verify parent and child are on the same filesystem (required for hard links)
+    parent_dev = parent_repo.stat().st_dev
+    child_dev = child_repo.stat().st_dev
+    if parent_dev != child_dev:
+        LOG.error(
+            "Parent and child repos are on different filesystems (dev %s vs %s). "
+            "Hard links require the same filesystem.",
+            parent_dev,
+            child_dev,
+        )
+        return 1
+
     try:
         tracked = parse_list_file(list_file, parent_repo)
     except FileNotFoundError as exc:
@@ -135,7 +147,7 @@ def phase2_initialize(list_file: Path, parent_repo: Path, child_repo: Path, stat
     if not tracked:
         LOG.warning("No valid files to initialize from %s", list_file)
 
-    copied = 0
+    linked = 0
     for relpath in sorted(tracked):
         source = parent_repo / relpath
         target = child_repo / relpath
@@ -143,12 +155,15 @@ def phase2_initialize(list_file: Path, parent_repo: Path, child_repo: Path, stat
             continue
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-            copied += 1
+            # Remove existing file before creating hard link
+            if target.exists() or target.is_symlink():
+                target.unlink()
+            os.link(source, target)
+            linked += 1
         except PermissionError as exc:
-            LOG.error("Permission denied copying %s -> %s: %s", source, target, exc)
+            LOG.error("Permission denied linking %s -> %s: %s", source, target, exc)
         except OSError as exc:
-            LOG.error("Copy failed %s -> %s: %s", source, target, exc)
+            LOG.error("Hard link failed %s -> %s: %s", source, target, exc)
 
     state = SyncState(
         parent_repo=parent_repo,
@@ -163,7 +178,7 @@ def phase2_initialize(list_file: Path, parent_repo: Path, child_repo: Path, stat
         LOG.error("Failed writing state file %s: %s", state_file, exc)
         return 1
 
-    LOG.info("Phase 2 complete. Copied %s files into child repo.", copied)
+    LOG.info("Phase 2 complete. Hard-linked %s files into child repo.", linked)
     LOG.info("State file: %s", state_file)
     return 0
 

@@ -7,14 +7,12 @@ import json
 import heapq
 import logging
 import os
-import shutil
 import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-import aiofiles
 import aiofiles.os
 from watchdog.events import FileSystemEvent, FileSystemEventHandler, FileSystemMovedEvent
 
@@ -26,8 +24,6 @@ IGNORED_DIRS = {".git", ".idea", ".aiban", ".agents", "project-context", ".playg
 IGNORED_PATTERNS = {".rps-tmp", ".gitignore", "context-router.md", "PRD.md"}  # Temp files created during atomic writes
 STATE_FILENAME = ".rps-v2-state.json"
 
-# Default chunk size for async file copy (64KB)
-DEFAULT_CHUNK_SIZE = 64 * 1024
 # Default max concurrent I/O operations
 DEFAULT_MAX_CONCURRENT_OPS = 16
 
@@ -104,10 +100,8 @@ class AsyncWorkerPool:
     def __init__(
         self,
         max_concurrent_ops: int = DEFAULT_MAX_CONCURRENT_OPS,
-        chunk_size: int = DEFAULT_CHUNK_SIZE,
     ) -> None:
         self._max_concurrent_ops = max_concurrent_ops
-        self._chunk_size = chunk_size
         
         # Thread-safe queue for bridging sync -> async
         self._sync_queue: List[tuple[float, int, SyncOperation]] = []
@@ -254,9 +248,6 @@ class AsyncWorkerPool:
                         operation.destination
                     )
 
-    @property
-    def chunk_size(self) -> int:
-        return self._chunk_size
 
 
 class SyncManager:
@@ -367,10 +358,10 @@ class SyncManager:
         self._enqueue_operation(operation, delay_seconds=delay)
 
     async def _async_execute_copy(self, operation: SyncOperation) -> None:
-        """Execute file copy asynchronously using aiofiles."""
+        """Execute hard link creation asynchronously."""
         if operation.source is None:
             return
-        await self._async_copy_file(operation.source, operation.destination, operation.op)
+        await self._async_hardlink_file(operation.source, operation.destination, operation.op)
 
     async def _async_execute_delete(self, operation: SyncOperation) -> None:
         """Execute file/directory delete asynchronously."""
@@ -438,63 +429,49 @@ class SyncManager:
             return False, None
         return self._ignore_matcher.should_ignore(relpath, is_directory=is_directory)
 
-    async def _async_copy_file(
-        self, 
-        source: Path, 
-        destination: Path, 
+    async def _async_hardlink_file(
+        self,
+        source: Path,
+        destination: Path,
         op: str
     ) -> None:
         """
-        Asynchronously copy a file using aiofiles with buffered reads/writes.
-        Uses atomic write pattern: write to temp file, then replace.
+        Create or re-create a hard link from source to destination.
+        If both files already share the same inode, skip (already linked).
+        Handles editor save patterns that break hard links (write-to-temp + rename).
         """
+        # Check if already hard-linked (same inode)
+        try:
+            src_stat = source.stat()
+            try:
+                dst_stat = destination.stat()
+                if src_stat.st_ino == dst_stat.st_ino and src_stat.st_dev == dst_stat.st_dev:
+                    return  # Already hard-linked, nothing to do
+            except FileNotFoundError:
+                pass  # Destination doesn't exist yet, proceed to create link
+        except FileNotFoundError:
+            return  # Source doesn't exist, nothing to link
+
         # Ensure destination directory exists
         dest_parent = destination.parent
         await aiofiles.os.makedirs(str(dest_parent), exist_ok=True)
-        
-        temp_path = dest_parent / f".{destination.name}.rps-tmp"
-        
-        # Async copy with chunked reads/writes
-        chunk_size = self._worker_pool.chunk_size
-        async with aiofiles.open(source, 'rb') as src_fp:
-            async with aiofiles.open(temp_path, 'wb') as dst_fp:
-                while True:
-                    chunk = await src_fp.read(chunk_size)
-                    if not chunk:
-                        break
-                    await dst_fp.write(chunk)
-                
-                # Flush and fsync the destination file
-                await dst_fp.flush()
-                # Note: aiofiles doesn't have direct fsync, so we use aiofiles.os
-                # Actually aiofiles doesn't expose fileno() directly in all versions
-                # We'll sync after the async with block using os.fsync on the fd
-        
-        # Copy file metadata (permissions, timestamps)
-        # Note: shutil.copystat is sync, but metadata copy is typically fast
-        # For true async, we'd need to implement this ourselves
-        shutil.copystat(source, temp_path, follow_symlinks=False)
-        
-        # Atomic replace
-        await aiofiles.os.replace(str(temp_path), str(destination))
-        
-        # Fsync parent directory for durability
+
+        # Remove existing destination if present (broken link or different file)
         try:
-            parent_fd = os.open(dest_parent, os.O_RDONLY)
-            try:
-                os.fsync(parent_fd)
-            finally:
-                os.close(parent_fd)
-        except OSError:
+            await aiofiles.os.unlink(str(destination))
+        except FileNotFoundError:
             pass
-        
+
+        # Create hard link
+        os.link(source, destination)
+
         # Suppress all common event types for the destination path
         self.suppress(destination, "created")
         self.suppress(destination, "modified")
         self.suppress(destination, "deleted")
         self.suppress(destination, op)
-        
-        LOG.info("Async synced file %s -> %s", source, destination)
+
+        LOG.info("Hard-linked %s -> %s", source, destination)
 
     async def _async_delete_path(
         self, 

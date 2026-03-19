@@ -1,0 +1,20 @@
+{
+  "id": 12,
+  "assignee": "phil-schiller.json",
+  "priority": "high",
+  "status": "in_progress",
+  "title": "[RPS-12] Developer Experience (DX) Framework and Service Transformation",
+  "why_we_need_this": "To transition the RPS tool from a localized script into a professional, developer-centric service, we need to bridge the gap between core functionality and daily usability. Currently, the tool lacks the polish required for seamless adoption across diverse engineering teams. This task focuses on defining the **Service Layer**—the interface through which developers interact with the sync engine. By establishing robust onboarding, intelligent defaults, and clear feedback loops, we ensure the tool becomes an asset rather than a configuration burden. This includes defining how the tool lives in the developer's environment (CLI, background process, or CI integration) and how it handles the complexities of real-world repository structures without manual intervention.  \n\nPlace everything to `refernces/from-tool-to-app.md`",
+  "acceptance_criteria": "\n- The system provides a **zero-config** onboarding experience where the tool automatically detects project boundaries and suggests an initial configuration.\n- A standard, cross-platform installation method is established, allowing developers to keep the tool updated with a single command.\n- The service gracefully handles **partial failure states**, such as intermittent network issues or locked files, by implementing retries and providing clear status indicators.\n- All user-facing messages follow a consistent, actionable format that guides the developer toward a resolution when errors occur (e.g., identifying exactly which pattern in `.rpsignore` is causing a conflict).\n- The tool supports a **preview/dry-run mode** that allows developers to see exactly what changes will occur before any synchronization or file modification takes place.\n- Configuration validation is enforced at the entry point, ensuring that malformed settings are caught immediately with descriptive feedback rather than causing silent failures during sync.",
+  "important_constraints": "\n- The solution must remain compatible with the existing `sync_engine.py` logic and `.rpsignore` patterns.\n- Performance impact on the host machine must be negligible, specifically targeting low CPU and memory usage during idle background states.\n- All configuration and state must be stored in a way that is easily version-controllable within the repository (e.g., a `.rps/` directory).\n- Must support execution in **Headless/CI environments** (GitHub Actions, GitLab CI) without requiring interactive input.",
+  "labels": [
+    "dx",
+    "infrastructure",
+    "feature",
+    "cli"
+  ],
+  "blocked_reason": "",
+  "updated_at": "2026-03-03T13:27:09.403Z",
+  "contextRouterIncluded": true,
+  "PRDIncluded": false
+}

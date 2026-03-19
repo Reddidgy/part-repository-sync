@@ -8,8 +8,9 @@
 
 # Mandatory Execution Rules
 
-- Synchronization uses real file copying only (no hard links, no symlinks).
-- v1 hardlink approach is deprecated; v2 in `src/v2` is the current implementation.
+- Synchronization uses hard links (os.link) for zero-copy file sharing between repos.
+- Parent and child repos must be on the same filesystem.
+- v2 in `src/v2` is the current implementation.
 - `.git` and `.idea` directories are excluded from synchronization.
 - Defensive loop suppression and debouncing must be applied in sync operations.
 - Load Selectively: Open ONLY the specific documentation directories strictly required for your task/role. Do not load the entire project context.
@@ -40,7 +41,7 @@ Directory Path: project-context/domains/synchronization/
 ## Initialization Domain
 Rules for initial workspace setup and daemon startup.
 - Phase 1: list.txt contains absolute file paths from PARENT_REPO.
-- Phase 2: Files from list.txt are physically copied from parent to child; initial tracked relative paths are written to state file.
+- Phase 2: Files from list.txt are hard-linked from parent to child; initial tracked relative paths are written to state file.
 - Phase 3: If init succeeds, daemon starts automatically in the same run.
 Directory Path: project-context/domains/initialization/
 
